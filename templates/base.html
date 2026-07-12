@@ -324,7 +324,7 @@
 						<li><a href="{{url "logout"}}">logout</a></li>
 						<li class="divider"></li>
 						<li><a href="#" data-url="{{url "feed-history"}}" id="feed-history" ng-click="getFeedHistory()">feed history</a></li>
-						<li><a href="#" ng-click="clearFeeds()">clear feeds</a></li>
+
 					</ul>
 				</li>
 			{{else}}
@@ -730,17 +730,6 @@
 	<script src="/static/js/moment.min.js"></script>
 	<script src="/static/js/site.js"></script>
 
-
-	{{if .IsDev}}
-		<script type="text/javascript">
-			Mousetrap.bind('c', function() {
-				window.location.replace("{{url "clear-feeds"}}");
-			});
-			Mousetrap.bind('y', function() {
-				window.location.replace("{{url "clear-read"}}");
-			});
-		</script>
-	{{end}}
 
 	{{if .SubURL}}
 	<iframe style="display:none;" src='https://www.subtome.com/register.html?name=go read&url={{.SubURL}}' />

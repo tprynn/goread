@@ -17,6 +17,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -163,10 +164,13 @@ func Main(c context.Context, w http.ResponseWriter, r *http.Request) {
 	// 	}
 	// }
 
-	if err := templates.ExecuteTemplate(w, "base.html", includes(c, w, r)); err != nil {
+	var buf bytes.Buffer
+	if err := templates.ExecuteTemplate(&buf, "base.html", includes(c, w, r)); err != nil {
 		log.Errorf(c, "%v", err)
 		serveError(w, err)
+		return
 	}
+	w.Write(buf.Bytes())
 }
 
 func addFeed(c context.Context, userid string, outline *OpmlOutline) error {
