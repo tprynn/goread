@@ -63,9 +63,8 @@ type Includes struct {
 	Underscore          string
 	User                *User
 	Messages            []string
-	SubURL  string
-	IsDev   bool
-	IsAdmin bool
+	SubURL string
+	IsDev  bool
 }
 
 var (
@@ -125,7 +124,6 @@ func includes(c context.Context, w http.ResponseWriter, r *http.Request) *Includ
 		user := &User{Id: cu.ID}
 		if err := gn.Get(user); err == nil {
 			i.User = user
-			i.IsAdmin = cu.Admin
 
 			if len(user.Messages) > 0 {
 				i.Messages = user.Messages

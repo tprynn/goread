@@ -47,11 +47,6 @@ func init() {
 	if templates, err = template.New("").Funcs(funcs).
 		ParseFiles(
 			"templates/base.html",
-			"templates/admin-all-feeds.html",
-			"templates/admin-date-formats.html",
-			"templates/admin-feed.html",
-			"templates/admin-stats.html",
-			"templates/admin-user.html",
 		); err != nil {
 		// log.Criticalf(appengine.NewContext(), "Failed to parse - %v", err)
 		panic(err);
@@ -97,18 +92,6 @@ func RegisterHandlers(r *mux.Router) {
 	router.Handle("/user/set-star", authWrap(SetStar)).Name("set-star")
 	router.Handle("/user/upload-opml", authWrap(UploadOpml)).Name("upload-opml")
 
-	router.Handle("/admin/all-feeds", wrap(AllFeeds)).Name("all-feeds")
-	router.Handle("/admin/all-feeds-opml", wrap(AllFeedsOpml)).Name("all-feeds-opml")
-	router.Handle("/admin/user", wrap(AdminUser)).Name("admin-user")
-	router.Handle("/date-formats", wrap(AdminDateFormats)).Name("admin-date-formats")
-	router.Handle("/admin/feed", wrap(AdminFeed)).Name("admin-feed")
-	router.Handle("/admin/subhub", wrap(AdminSubHub)).Name("admin-subhub-feed")
-	router.Handle("/admin/stats", wrap(AdminStats)).Name("admin-stats")
-	router.Handle("/admin/update-feed", wrap(AdminUpdateFeed)).Name("admin-update-feed")
-
-
-	//router.Handle("/tasks/delete-blobs", wrap(DeleteBlobs)).Name("delete-blobs")
-
 	if len(PUBSUBHUBBUB_HOST) > 0 {
 		u := url.URL{
 			Scheme:   "http",
@@ -119,12 +102,6 @@ func RegisterHandlers(r *mux.Router) {
 		subURL = u.String()
 	}
 
-	if !isDevServer {
-		return
-	}
-	router.Handle("/user/clear-feeds", authWrap(ClearFeeds)).Name("clear-feeds")
-	router.Handle("/user/clear-read", authWrap(ClearRead)).Name("clear-read")
-	router.Handle("/test/atom.xml", wrap(TestAtom)).Name("test-atom")
 }
 
 func addCommonHeaders(w http.ResponseWriter, r *http.Request) {

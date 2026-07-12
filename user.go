@@ -652,13 +652,8 @@ func GetContents(c context.Context, w http.ResponseWriter, r *http.Request) {
 
 func ExportOpml(c context.Context, w http.ResponseWriter, r *http.Request) {
 	gn := goon.FromContext(c)
-	var u User
-	if uid := r.FormValue("u"); len(uid) != 0 && isAdmin(c) {
-		u = User{Id: uid}
-	} else {
-		cu := currentUser(c)
-		u = User{Id: cu.ID}
-	}
+	cu := currentUser(c)
+	u := User{Id: cu.ID}
 	ud := UserData{Id: "data", Parent: gn.Key(&u)}
 	if err := gn.Get(&u); err != nil {
 		serveError(w, err)

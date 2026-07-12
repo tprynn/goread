@@ -31,11 +31,6 @@ func currentUser(c context.Context) *SessionUser {
 	return nil
 }
 
-func isAdmin(c context.Context) bool {
-	u := currentUser(c)
-	return u != nil && u.Admin
-}
-
 func generateSessionToken() string {
 	b := make([]byte, 32)
 	rand.Read(b)
