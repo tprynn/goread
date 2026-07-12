@@ -139,7 +139,6 @@ type Feed struct {
 	Subscribed time.Time     `datastore:"s,noindex" json:"-"`
 	Average    time.Duration `datastore:"a,noindex" json:"-"`
 	LastViewed time.Time     `datastore:"v" json:"-"`
-	NoAds      bool          `datastore:"o,noindex" json:"-"`
 }
 
 func (f *Feed) Subscribe(c context.Context) {

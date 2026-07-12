@@ -63,8 +63,6 @@ type Includes struct {
 	Underscore          string
 	User                *User
 	Messages            []string
-	GoogleAnalyticsId   string
-	GoogleAnalyticsHost string
 	SubURL  string
 	IsDev   bool
 	IsAdmin bool
@@ -118,8 +116,6 @@ func includes(c context.Context, w http.ResponseWriter, r *http.Request) *Includ
 		Jquery:              Jquery,
 		JqueryUI:            JqueryUI,
 		Underscore:          Underscore,
-		GoogleAnalyticsId:   GOOGLE_ANALYTICS_ID,
-		GoogleAnalyticsHost: GOOGLE_ANALYTICS_HOST,
 		SubURL: subURL,
 		IsDev:  isDevServer,
 	}
