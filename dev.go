@@ -27,7 +27,6 @@ import (
 
 	"google.golang.org/appengine/datastore"
 	"google.golang.org/appengine/log"
-	"google.golang.org/appengine/user"
 )
 
 func ClearRead(c context.Context, w http.ResponseWriter, r *http.Request) {
@@ -35,7 +34,7 @@ func ClearRead(c context.Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cu := user.Current(c)
+	cu := currentUser(c)
 	gn := goon.FromContext(c)
 	u := &User{Id: cu.ID}
 	ud := &UserData{Id: "data", Parent: gn.Key(u)}
@@ -55,7 +54,7 @@ func ClearFeeds(c context.Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cu := user.Current(c)
+	cu := currentUser(c)
 	gn := goon.FromContext(c)
 	done := make(chan bool)
 	go func() {

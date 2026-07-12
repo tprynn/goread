@@ -32,7 +32,6 @@ import (
 	"google.golang.org/appengine/datastore"
 	"google.golang.org/appengine/log"
 	"google.golang.org/appengine/urlfetch"
-	"google.golang.org/appengine/user"
 )
 
 type Plan struct {
@@ -78,7 +77,7 @@ type StripeError struct {
 }
 
 func Charge(c context.Context, w http.ResponseWriter, r *http.Request) {
-	cu := user.Current(c)
+	cu := currentUser(c)
 	gn := goon.FromContext(c)
 	u := User{Id: cu.ID}
 	uc := &UserCharge{Id: 1, Parent: gn.Key(&u)}
@@ -136,7 +135,7 @@ func setCharge(c context.Context, r *http.Response) (*UserCharge, error) {
 	if err := json.Unmarshal(b, &sc); err != nil {
 		return nil, err
 	}
-	cu := user.Current(c)
+	cu := currentUser(c)
 	gn := goon.FromContext(c)
 	u := User{Id: cu.ID}
 	uc := UserCharge{Id: 1, Parent: gn.Key(&u)}
@@ -164,7 +163,7 @@ func setCharge(c context.Context, r *http.Response) (*UserCharge, error) {
 }
 
 func Account(c context.Context, w http.ResponseWriter, r *http.Request) {
-	cu := user.Current(c)
+	cu := currentUser(c)
 	gn := goon.FromContext(c)
 	u := User{Id: cu.ID}
 	uc := &UserCharge{Id: 1, Parent: gn.Key(&u)}
@@ -196,7 +195,7 @@ func Uncheckout(c context.Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func doUncheckout(c context.Context) (*UserCharge, error) {
-	cu := user.Current(c)
+	cu := currentUser(c)
 	gn := goon.FromContext(c)
 	u := User{Id: cu.ID}
 	uc := UserCharge{Id: 1, Parent: gn.Key(&u)}

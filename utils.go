@@ -47,7 +47,6 @@ import (
 	"google.golang.org/appengine/memcache"
 	"google.golang.org/appengine/taskqueue"
 	"google.golang.org/appengine/urlfetch"
-	"google.golang.org/appengine/user"
 )
 
 func serveError(w http.ResponseWriter, err error) {
@@ -129,7 +128,7 @@ func includes(c context.Context, w http.ResponseWriter, r *http.Request) *Includ
 		StripePlans:         STRIPE_PLANS,
 	}
 
-	if cu := user.Current(c); cu != nil {
+	if cu := currentUser(c); cu != nil {
 		gn := goon.FromContext(c)
 		user := &User{Id: cu.ID}
 		if err := gn.Get(user); err == nil {

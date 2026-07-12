@@ -82,21 +82,21 @@ func RegisterHandlers(r *mux.Router) {
 	router.Handle("/tasks/delete-old-feeds", wrap(DeleteOldFeeds)).Name("delete-old-feeds")
 	router.Handle("/tasks/delete-old-feed", wrap(DeleteOldFeed)).Name("delete-old-feed")
 
-	router.Handle("/user/add-subscription", wrap(AddSubscription)).Name("add-subscription")
-	router.Handle("/user/delete-account", wrap(DeleteAccount)).Name("delete-account")
-	router.Handle("/user/export-opml", wrap(ExportOpml)).Name("export-opml")
-	router.Handle("/user/feed-history", wrap(FeedHistory)).Name("feed-history")
-	router.Handle("/user/get-contents", wrap(GetContents)).Name("get-contents")
-	router.Handle("/user/get-feed", wrap(GetFeed)).Name("get-feed")
-	router.Handle("/user/get-stars", wrap(GetStars)).Name("get-stars")
-	router.Handle("/user/import/get-url", wrap(UploadUrl)).Name("upload-url")
-	router.Handle("/user/import/opml", wrap(ImportOpml)).Name("import-opml")
-	router.Handle("/user/list-feeds", wrap(ListFeeds)).Name("list-feeds")
-	router.Handle("/user/mark-read", wrap(MarkRead)).Name("mark-read")
-	router.Handle("/user/mark-unread", wrap(MarkUnread)).Name("mark-unread")
-	router.Handle("/user/save-options", wrap(SaveOptions)).Name("save-options")
-	router.Handle("/user/set-star", wrap(SetStar)).Name("set-star")
-	router.Handle("/user/upload-opml", wrap(UploadOpml)).Name("upload-opml")
+	router.Handle("/user/add-subscription", authWrap(AddSubscription)).Name("add-subscription")
+	router.Handle("/user/delete-account", authWrap(DeleteAccount)).Name("delete-account")
+	router.Handle("/user/export-opml", authWrap(ExportOpml)).Name("export-opml")
+	router.Handle("/user/feed-history", authWrap(FeedHistory)).Name("feed-history")
+	router.Handle("/user/get-contents", authWrap(GetContents)).Name("get-contents")
+	router.Handle("/user/get-feed", authWrap(GetFeed)).Name("get-feed")
+	router.Handle("/user/get-stars", authWrap(GetStars)).Name("get-stars")
+	router.Handle("/user/import/get-url", authWrap(UploadUrl)).Name("upload-url")
+	router.Handle("/user/import/opml", authWrap(ImportOpml)).Name("import-opml")
+	router.Handle("/user/list-feeds", authWrap(ListFeeds)).Name("list-feeds")
+	router.Handle("/user/mark-read", authWrap(MarkRead)).Name("mark-read")
+	router.Handle("/user/mark-unread", authWrap(MarkUnread)).Name("mark-unread")
+	router.Handle("/user/save-options", authWrap(SaveOptions)).Name("save-options")
+	router.Handle("/user/set-star", authWrap(SetStar)).Name("set-star")
+	router.Handle("/user/upload-opml", authWrap(UploadOpml)).Name("upload-opml")
 
 	router.Handle("/admin/all-feeds", wrap(AllFeeds)).Name("all-feeds")
 	router.Handle("/admin/all-feeds-opml", wrap(AllFeedsOpml)).Name("all-feeds-opml")
@@ -106,9 +106,9 @@ func RegisterHandlers(r *mux.Router) {
 	router.Handle("/admin/subhub", wrap(AdminSubHub)).Name("admin-subhub-feed")
 	router.Handle("/admin/stats", wrap(AdminStats)).Name("admin-stats")
 	router.Handle("/admin/update-feed", wrap(AdminUpdateFeed)).Name("admin-update-feed")
-	router.Handle("/user/charge", wrap(Charge)).Name("charge")
-	router.Handle("/user/account", wrap(Account)).Name("account")
-	router.Handle("/user/uncheckout", wrap(Uncheckout)).Name("uncheckout")
+	router.Handle("/user/charge", authWrap(Charge)).Name("charge")
+	router.Handle("/user/account", authWrap(Account)).Name("account")
+	router.Handle("/user/uncheckout", authWrap(Uncheckout)).Name("uncheckout")
 
 	//router.Handle("/tasks/delete-blobs", wrap(DeleteBlobs)).Name("delete-blobs")
 
@@ -125,23 +125,40 @@ func RegisterHandlers(r *mux.Router) {
 	if !isDevServer {
 		return
 	}
-	router.Handle("/user/clear-feeds", wrap(ClearFeeds)).Name("clear-feeds")
-	router.Handle("/user/clear-read", wrap(ClearRead)).Name("clear-read")
+	router.Handle("/user/clear-feeds", authWrap(ClearFeeds)).Name("clear-feeds")
+	router.Handle("/user/clear-read", authWrap(ClearRead)).Name("clear-read")
 	router.Handle("/test/atom.xml", wrap(TestAtom)).Name("test-atom")
+}
+
+func addCommonHeaders(w http.ResponseWriter, r *http.Request) {
+	if isDevServer {
+		w.Header().Add("Access-Control-Allow-Origin", r.Header.Get("Origin"))
+		w.Header().Add("Access-Control-Allow-Credentials", "true")
+	}
+	w.Header().Add("Content-Security-Policy", "default-src 'self' https://*; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://*; style-src 'self' 'unsafe-inline' https://*")
 }
 
 func wrap(f func(context.Context, http.ResponseWriter, *http.Request)) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		addCommonHeaders(w, r)
+		c := appengine.NewContext(r)
+		c, _ = injectSession(c, r)
+		f(c, w, r)
+	})
+}
 
-		if isDevServer {
-			w.Header().Add("Access-Control-Allow-Origin", r.Header.Get("Origin"))
-			w.Header().Add("Access-Control-Allow-Credentials", "true")
+// authWrap is like wrap but redirects to Google login if no valid session exists.
+func authWrap(f func(context.Context, http.ResponseWriter, *http.Request)) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		addCommonHeaders(w, r)
+		c := appengine.NewContext(r)
+		c, su := injectSession(c, r)
+		if su == nil {
+			loginURL := routeUrl("login-redirect") + "?" + url.Values{"redirect": {routeUrl("login-google")}}.Encode()
+			http.Redirect(w, r, loginURL, http.StatusFound)
+			return
 		}
-
-		w.Header().Add("Content-Security-Policy", "default-src 'self' https://*; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://*; style-src 'self' 'unsafe-inline' https://*")
-
-		c := appengine.NewContext(r);
-		f(c, w, r);
+		f(c, w, r)
 	})
 }
 

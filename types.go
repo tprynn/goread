@@ -32,7 +32,6 @@ import (
 	"google.golang.org/appengine/datastore"
 	"google.golang.org/appengine/log"
 	"google.golang.org/appengine/taskqueue"
-	"google.golang.org/appengine/user"
 )
 
 type User struct {
@@ -102,10 +101,9 @@ type UserStar struct {
 	Created time.Time      `datastore:"c"`
 }
 
-func starKey(c context.Context, feed, story string) *UserStar {
-	cu := user.Current(c)
+func starKey(c context.Context, userID, feed, story string) *UserStar {
 	gn := goon.FromContext(c)
-	u := User{Id: cu.ID}
+	u := User{Id: userID}
 	uk := gn.Key(&u)
 	return &UserStar{
 		Parent: datastore.NewKey(c, "USF", feed, 0, uk),
@@ -115,6 +113,16 @@ func starKey(c context.Context, feed, story string) *UserStar {
 
 func starID(key *datastore.Key) string {
 	return fmt.Sprintf("%s|%s", key.Parent().StringID(), key.StringID())
+}
+
+// key: random session token (see session.go)
+type Session struct {
+	_kind   string    `goon:"kind,GS"`
+	Id      string    `datastore:"-" goon:"id"`
+	UserID  string    `datastore:"u"`
+	Email   string    `datastore:"e"`
+	Admin   bool      `datastore:"a"`
+	Expires time.Time `datastore:"x"`
 }
 
 type readStory struct {

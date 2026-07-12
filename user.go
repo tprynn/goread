@@ -57,18 +57,44 @@ func Step(c context.Context, message string, f func(c context.Context)) {
 }
 
 func LoginGoogle(c context.Context, w http.ResponseWriter, r *http.Request) {
-	if cu := user.Current(c); cu != nil {
-		gn := goon.FromContext(c)
-		u := &User{Id: cu.ID}
-		if err := gn.Get(u); err == datastore.ErrNoSuchEntity {
-			u.Email = cu.Email
-			u.Read = time.Now().Add(-time.Hour * 24)
-			gn.Put(u)
-		}
-	} else {
-		log.Infof(c, "No user session found")
-		// http.Redirect(w, r, routeUrl("login-redirect"), http.StatusFound)
+	cu := user.Current(c)
+	if cu == nil {
+		loginURL := routeUrl("login-redirect") + "?" + url.Values{"redirect": {routeUrl("login-google")}}.Encode()
+		http.Redirect(w, r, loginURL, http.StatusFound)
+		return
 	}
+
+	gn := goon.FromContext(c)
+	u := &User{Id: cu.ID}
+	if err := gn.Get(u); err == datastore.ErrNoSuchEntity {
+		u.Email = cu.Email
+		u.Read = time.Now().Add(-time.Hour * 24)
+		gn.Put(u)
+	}
+
+	token := generateSessionToken()
+	expires := time.Now().Add(sessionDuration)
+	sess := &Session{
+		Id:      token,
+		UserID:  cu.ID,
+		Email:   cu.Email,
+		Admin:   cu.Admin,
+		Expires: expires,
+	}
+	if _, err := gn.Put(sess); err != nil {
+		log.Errorf(c, "failed to create session: %v", err)
+		serveError(w, err)
+		return
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     sessionCookieName,
+		Value:    token,
+		Path:     "/",
+		Expires:  expires,
+		MaxAge:   int(sessionDuration / time.Second),
+		HttpOnly: true,
+		Secure:   !isDevServer,
+	})
 
 	http.Redirect(w, r, routeUrl("main"), http.StatusFound)
 }
@@ -83,6 +109,18 @@ func LoginRedirect(c context.Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func Logout(c context.Context, w http.ResponseWriter, r *http.Request) {
+	if cookie, err := r.Cookie(sessionCookieName); err == nil {
+		gn := goon.FromContext(c)
+		gn.Delete(gn.Key(&Session{Id: cookie.Value}))
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:    sessionCookieName,
+		Value:   "",
+		Path:    "/",
+		MaxAge:  -1,
+		Expires: time.Unix(0, 0),
+	})
+
 	if appengine.IsDevAppServer() {
 		if u, err := user.LogoutURL(c, routeUrl("main")); err == nil {
 			http.Redirect(w, r, u, http.StatusFound)
@@ -117,7 +155,7 @@ func ImportOpml(c context.Context, w http.ResponseWriter, r *http.Request) {
 
 	// log.Infof(appengine_ctx, "ImportOpml: top of ImportOpml")
 
-	cu := user.Current(c)
+	cu := currentUser(c)
 	gn := goon.FromContext(c)
 	u := User{Id: cu.ID}
 	if err := gn.Get(&u); err != nil {
@@ -200,7 +238,7 @@ func ImportOpml(c context.Context, w http.ResponseWriter, r *http.Request) {
 
 func AddSubscription(c context.Context, w http.ResponseWriter, r *http.Request) {
 	backupOPML(c)
-	cu := user.Current(c)
+	cu := currentUser(c)
 	url := r.FormValue("url")
 	o := &OpmlOutline{
 		Outline: []*OpmlOutline{
@@ -237,7 +275,7 @@ const numStoriesLimit = 1000
 const accountFreeDuration = 30 * time.Hour * 24 // 30 days
 
 func ListFeeds(c context.Context, w http.ResponseWriter, r *http.Request) {
-	cu := user.Current(c)
+	cu := currentUser(c)
 
 	if cu == nil {
 		b, _ := json.Marshal(struct {
@@ -550,7 +588,7 @@ func ListFeeds(c context.Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func MarkRead(c context.Context, w http.ResponseWriter, r *http.Request) {
-	cu := user.Current(c)
+	cu := currentUser(c)
 	gn := goon.FromContext(c)
 	read := make(Read)
 	var stories []readStory
@@ -582,7 +620,7 @@ func MarkRead(c context.Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func MarkUnread(c context.Context, w http.ResponseWriter, r *http.Request) {
-	cu := user.Current(c)
+	cu := currentUser(c)
 	gn := goon.FromContext(c)
 	read := make(Read)
 	f := r.FormValue("feed")
@@ -637,10 +675,10 @@ func GetContents(c context.Context, w http.ResponseWriter, r *http.Request) {
 func ExportOpml(c context.Context, w http.ResponseWriter, r *http.Request) {
 	gn := goon.FromContext(c)
 	var u User
-	if uid := r.FormValue("u"); len(uid) != 0 && user.IsAdmin(c) {
+	if uid := r.FormValue("u"); len(uid) != 0 && isAdmin(c) {
 		u = User{Id: uid}
 	} else {
-		cu := user.Current(c)
+		cu := currentUser(c)
 		u = User{Id: cu.ID}
 	}
 	ud := UserData{Id: "data", Parent: gn.Key(&u)}
@@ -686,7 +724,7 @@ func UploadOpml(c context.Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	backupOPML(c)
-	cu := user.Current(c)
+	cu := currentUser(c)
 	gn := goon.FromContext(c)
 	u := User{Id: cu.ID}
 	ud := UserData{Id: "data", Parent: gn.Key(&u)}
@@ -715,7 +753,7 @@ func UploadOpml(c context.Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func backupOPML(c context.Context) {
-	cu := user.Current(c)
+	cu := currentUser(c)
 	gn := goon.FromContext(c)
 	u := User{Id: cu.ID}
 	ud := UserData{Id: "data", Parent: gn.Key(&u)}
@@ -736,7 +774,7 @@ func backupOPML(c context.Context) {
 }
 
 func FeedHistory(c context.Context, w http.ResponseWriter, r *http.Request) {
-	cu := user.Current(c)
+	cu := currentUser(c)
 	gn := goon.FromContext(c)
 	u := User{Id: cu.ID}
 	uk := gn.Key(&u)
@@ -765,7 +803,7 @@ func FeedHistory(c context.Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func SaveOptions(c context.Context, w http.ResponseWriter, r *http.Request) {
-	cu := user.Current(c)
+	cu := currentUser(c)
 	gn := goon.FromContext(c)
 	gn.RunInTransaction(func(gn *goon.Goon) error {
 		u := User{Id: cu.ID}
@@ -784,6 +822,7 @@ func SaveOptions(c context.Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func GetFeed(c context.Context, w http.ResponseWriter, r *http.Request) {
+	cu := currentUser(c)
 	gn := goon.FromContext(c)
 	f := Feed{Url: r.FormValue("f")}
 	var stars []string
@@ -800,7 +839,7 @@ func GetFeed(c context.Context, w http.ResponseWriter, r *http.Request) {
 		wg.Add(1)
 		go Step(c, "stars", func(c context.Context) {
 			gn := goon.FromContext(c)
-			usk := starKey(c, f.Url, "")
+			usk := starKey(c, cu.ID, f.Url, "")
 			q := datastore.NewQuery(gn.Kind(&UserStar{})).Ancestor(gn.Key(usk).Parent()).KeysOnly()
 			keys, _ := gn.GetAll(q, nil)
 			stars = make([]string, len(keys))
@@ -847,7 +886,7 @@ func DeleteAccount(c context.Context, w http.ResponseWriter, r *http.Request) {
 	if _, err := doUncheckout(c); err != nil {
 		log.Errorf(c, "uncheckout err: %v", err)
 	}
-	cu := user.Current(c)
+	cu := currentUser(c)
 	gn := goon.FromContext(c)
 	u := User{Id: cu.ID}
 	uk := gn.Key(&u)
@@ -872,7 +911,8 @@ func SetStar(c context.Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	del := r.FormValue("del") != ""
-	us := starKey(c, feed, story)
+	cu := currentUser(c)
+	us := starKey(c, cu.ID, feed, story)
 	gn := goon.FromContext(c)
 	if del {
 		gn.Delete(gn.Key(us))
@@ -888,7 +928,7 @@ func SetStar(c context.Context, w http.ResponseWriter, r *http.Request) {
 
 func GetStars(c context.Context, w http.ResponseWriter, r *http.Request) {
 	gn := goon.FromContext(c)
-	cu := user.Current(c)
+	cu := currentUser(c)
 	u := User{Id: cu.ID}
 	q := datastore.NewQuery(gn.Kind(&UserStar{})).
 		Ancestor(gn.Key(&u)).
