@@ -41,16 +41,8 @@ type User struct {
 	Messages []string  `datastore:"m,noindex"`
 	Read     time.Time `datastore:"r"`
 	Options  string    `datastore:"o,noindex"`
-	Account  int       `datastore:"a"`
 	Created  time.Time `datastore:"d"`
-	Until    time.Time `datastore:"u"`
 }
-
-const (
-	AFree = iota
-	ADev
-	APaid
-)
 
 func (u *User) String() string {
 	return u.Email

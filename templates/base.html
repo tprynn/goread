@@ -316,9 +316,6 @@
 						<b class="caret"></b>
 					</a>
 					<ul class="dropdown-menu">
-						{{if .StripeKey}}
-						<li><a href="#" ng-click="getAccount()">account</a></li>
-						{{end}}
 						<li><a href="#" ng-click="setAddSubscription()">add subscription</a></li>
 						<li><a href="#" ng-click="shown = 'import-opml'">import opml</a></li>
 						<li class="divider"></li>
@@ -328,7 +325,6 @@
 						<li class="divider"></li>
 						<li><a href="#" data-url="{{url "feed-history"}}" id="feed-history" ng-click="getFeedHistory()">feed history</a></li>
 						<li><a href="#" ng-click="clearFeeds()">clear feeds</a></li>
-						<li><a href="#" data-url="{{url "delete-account"}}" id="delete-account" ng-click="deleteAccount()">delete account</a></li>
 					</ul>
 				</li>
 			{{else}}
@@ -338,52 +334,6 @@
 		</div>
 	</nav>
 	<div class="container">
-		{{if and .User .StripeKey}}
-		<div
-			class="row"
-			ng-show="shown == 'account'"
-			id="account"
-			data-url-charge="{{url "charge"}}"
-			data-url-account="{{url "account"}}"
-			data-url-uncheckout="{{url "uncheckout"}}"
-			data-stripe-key="{{.StripeKey}}"
-			ng-init="accountType = {{.User.Account}}"
-			>
-			<div class="col-md-offset-3 col-md-6">
-				<h1>Account</h1>
-				<div ng-hide="accountType">
-					<p>Go Read's <a href="https://github.com/tprynn/goread">software</a> is free, but its servers are not. A 30-day free trial is provided, after which we require a paid subscription.</p>
-					<div>
-						{{range .StripePlans}}
-						<button
-							class="btn btn-primary btn-lg"
-							ng-click="checkout('{{.Id}}', '{{.Desc}}', {{.Amount}})"
-							data-loading-text="Working..."
-							id="button{{.Id}}"
-							>Subscribe for {{.Name}}</button>
-						{{end}}
-					</div>
-					<br>
-					<a href="https://stripe.com" target="_blank"><img src="/static/img/stripe.png"></a>
-				</div>
-				<div ng-show="accountType">
-					<h3>Subscribed on <span ng-bind="date(account.Created)"></span></h3>
-					<h5>Next payment:
-						<span ng-show="account">
-							${{`{{account.Amount/100}}`}} on {{`{{date(account.Next)}}`}}, recurring each {{`{{account.Interval}}`}}
-						</span>
-					</h5>
-					<button class="btn" ng-click="unCheckout()" data-loading-text="Working..." id="uncheckoutButton">Unsubscribe</button>
-				</div>
-				<div>
-					<h3>Support</h3>
-					<p>Email <a href="mailto:support@goread.io">support@goread.io</a></p>
-					<p>Tweet <a href="http://twitter.com/goreadrss">@GoReadRss</a>
-					<p>Save a copy of your feeds with the <strong>export oml</strong> option under your username menu.</p>
-				</div>
-			</div>
-		</div>
-		{{end}}
 		<div class="row" ng-show="shown == 'about'">
 			<div class="col-md-offset-1 col-md-10">
 				<h1>About</h1>
@@ -416,13 +366,6 @@
 					Or submit to <code>http://www.goread.io/user/add-subscription?url=%s</code> where <code>%s</code> is the feed URL.
 					Firefox users can <a href="#" ng-click="registerHandler()">register go read as an RSS reader</a>.
 				</p>
-				{{if .StripeKey}}
-				<p>
-					<strong>How much does a paid subscription cost?</strong>
-					Either $3/month or $30/year. A 30-day free trial is provided. Please contact support if you have questions.
-					If you are not able to pay, setting up your own server is not difficult (and free for a few hundred feeds). Follow the instructions on the <a href="https://github.com/tprynn/goread">GitHub page</a>. 
-				</p>
-				{{end}}
 			</div>
 		</div>
 
@@ -533,13 +476,6 @@
 					</li>
 					<li class="all-subs" ng-show="loading">loading...</li>
 				</ul>
-				{{if .StripeKey}}
-				<ul class="list-unstyled" ng-show="accountType == 0">
-					<li><button class="btn btn-success" ng-click="getAccount()">upgrade</button></li>
-					<li ng-show="trialRemaining > 0">{{`{{trialRemaining}}`}} days remaining of free trial</li>
-					<li ng-show="untilDays > 0">{{`{{untilDays}}`}} days remaining of subscription</li>
-				</ul>
-				{{end}}
 				<ul class="list-unstyled" ui-sortable="sortableOptions" ng-model="opml">
 					<li ng-repeat="f in opml" ng-hide="shouldHideEmpty(f)">
 						<div class="hand feed-title" ng-class="{active: activeFeed == f.XmlUrl}" ng-hide="f.Outline" ng-click="setActive('feed', f.XmlUrl)" title="{{`{{f.Title}}`}}">

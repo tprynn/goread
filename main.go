@@ -83,7 +83,6 @@ func RegisterHandlers(r *mux.Router) {
 	router.Handle("/tasks/delete-old-feed", wrap(DeleteOldFeed)).Name("delete-old-feed")
 
 	router.Handle("/user/add-subscription", authWrap(AddSubscription)).Name("add-subscription")
-	router.Handle("/user/delete-account", authWrap(DeleteAccount)).Name("delete-account")
 	router.Handle("/user/export-opml", authWrap(ExportOpml)).Name("export-opml")
 	router.Handle("/user/feed-history", authWrap(FeedHistory)).Name("feed-history")
 	router.Handle("/user/get-contents", authWrap(GetContents)).Name("get-contents")
@@ -106,9 +105,7 @@ func RegisterHandlers(r *mux.Router) {
 	router.Handle("/admin/subhub", wrap(AdminSubHub)).Name("admin-subhub-feed")
 	router.Handle("/admin/stats", wrap(AdminStats)).Name("admin-stats")
 	router.Handle("/admin/update-feed", wrap(AdminUpdateFeed)).Name("admin-update-feed")
-	router.Handle("/user/charge", authWrap(Charge)).Name("charge")
-	router.Handle("/user/account", authWrap(Account)).Name("account")
-	router.Handle("/user/uncheckout", authWrap(Uncheckout)).Name("uncheckout")
+
 
 	//router.Handle("/tasks/delete-blobs", wrap(DeleteBlobs)).Name("delete-blobs")
 

@@ -184,11 +184,6 @@ func AdminUser(c context.Context, w http.ResponseWriter, r *http.Request) {
 	}
 	ud.Parent = gn.Key(&u)
 	gn.Get(&ud)
-	until := r.FormValue("until")
-	if d, err := time.Parse("2006-01-02", until); err == nil {
-		u.Until = d
-		gn.Put(&u)
-	}
 	if o := []byte(r.FormValue("opml")); len(o) > 0 {
 		opml := Opml{}
 		if err := json.Unmarshal(o, &opml); err != nil {

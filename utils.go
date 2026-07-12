@@ -65,11 +65,9 @@ type Includes struct {
 	Messages            []string
 	GoogleAnalyticsId   string
 	GoogleAnalyticsHost string
-	SubURL              string
-	IsDev               bool
-	IsAdmin             bool
-	StripeKey           string
-	StripePlans         []Plan
+	SubURL  string
+	IsDev   bool
+	IsAdmin bool
 }
 
 var (
@@ -122,10 +120,8 @@ func includes(c context.Context, w http.ResponseWriter, r *http.Request) *Includ
 		Underscore:          Underscore,
 		GoogleAnalyticsId:   GOOGLE_ANALYTICS_ID,
 		GoogleAnalyticsHost: GOOGLE_ANALYTICS_HOST,
-		SubURL:              subURL,
-		IsDev:               isDevServer,
-		StripeKey:           STRIPE_KEY,
-		StripePlans:         STRIPE_PLANS,
+		SubURL: subURL,
+		IsDev:  isDevServer,
 	}
 
 	if cu := currentUser(c); cu != nil {

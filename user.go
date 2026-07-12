@@ -272,8 +272,6 @@ func AddSubscription(c context.Context, w http.ResponseWriter, r *http.Request) 
 
 const oldDuration = time.Hour * 24 * 7 * 2 // two weeks
 const numStoriesLimit = 1000
-const accountFreeDuration = 30 * time.Hour * 24 // 30 days
-
 func ListFeeds(c context.Context, w http.ResponseWriter, r *http.Request) {
 	cu := currentUser(c)
 
@@ -308,22 +306,6 @@ func ListFeeds(c context.Context, w http.ResponseWriter, r *http.Request) {
 		putU = true
 		fixRead = true
 		l.Text += ", u.Read"
-	}
-	trialRemaining := 0
-	if STRIPE_KEY != "" && ud.Opml != nil && u.Account == AFree && u.Until.Before(time.Now()) {
-		if u.Created.IsZero() {
-			u.Created = time.Now()
-			putU = true
-		} else if time.Since(u.Created) > accountFreeDuration {
-			b, _ := json.Marshal(struct {
-				ErrorSubscription bool
-			}{
-				true,
-			})
-			w.Write(b)
-			return
-		}
-		trialRemaining = int((accountFreeDuration-time.Since(u.Created))/time.Hour/24) + 1
 	}
 	read := make(Read)
 	var uf Opml
@@ -552,21 +534,17 @@ func ListFeeds(c context.Context, w http.ResponseWriter, r *http.Request) {
 		o := struct {
 			Opml           []*OpmlOutline
 			Stories        map[string][]*Story
-			Options        string
-			TrialRemaining int
-			Feeds          []*Feed
-			Stars          []string
-			UnreadDate     time.Time
-			UntilDate      int64
+			Options    string
+			Feeds      []*Feed
+			Stars      []string
+			UnreadDate time.Time
 		}{
-			Opml:           uf.Outline,
-			Stories:        fl,
-			Options:        u.Options,
-			TrialRemaining: trialRemaining,
-			Feeds:          feeds,
-			Stars:          stars,
-			UnreadDate:     u.Read,
-			UntilDate:      u.Until.Unix(),
+			Opml:       uf.Outline,
+			Stories:    fl,
+			Options:    u.Options,
+			Feeds:      feeds,
+			Stars:      stars,
+			UnreadDate: u.Read,
 		}
 		b, err := json.Marshal(o)
 		if err != nil {
@@ -880,28 +858,6 @@ func GetFeed(c context.Context, w http.ResponseWriter, r *http.Request) {
 		Stars:   stars,
 	})
 	w.Write(b)
-}
-
-func DeleteAccount(c context.Context, w http.ResponseWriter, r *http.Request) {
-	if _, err := doUncheckout(c); err != nil {
-		log.Errorf(c, "uncheckout err: %v", err)
-	}
-	cu := currentUser(c)
-	gn := goon.FromContext(c)
-	u := User{Id: cu.ID}
-	uk := gn.Key(&u)
-	q := datastore.NewQuery("").KeysOnly().Ancestor(uk)
-	keys, err := gn.GetAll(q, nil)
-	if err != nil {
-		serveError(w, err)
-		return
-	}
-	err = gn.DeleteMulti(keys)
-	if err != nil {
-		serveError(w, err)
-		return
-	}
-	http.Redirect(w, r, routeUrl("logout"), http.StatusFound)
 }
 
 func SetStar(c context.Context, w http.ResponseWriter, r *http.Request) {
