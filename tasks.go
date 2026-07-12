@@ -463,7 +463,7 @@ func UpdateFeed(c context.Context, w http.ResponseWriter, r *http.Request) {
 		})
 	}()
 	if err := gn.Get(&f); err == datastore.ErrNoSuchEntity {
-		log.Errorf(c, "no such entity - " + url)
+		log.Errorf(c, "no such entity - %s", url)
 		s += "NSE"
 		return
 	} else if err != nil {

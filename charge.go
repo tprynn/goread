@@ -109,7 +109,7 @@ func Charge(c context.Context, w http.ResponseWriter, r *http.Request) {
 		defer resp.Body.Close()
 		b, _ := ioutil.ReadAll(resp.Body)
 		if err := json.Unmarshal(b, &se); err == nil {
-			serveError(w, fmt.Errorf(se.Error.Message))
+			serveError(w, fmt.Errorf("%s", se.Error.Message))
 		} else {
 			serveError(w, fmt.Errorf("Error"))
 		}

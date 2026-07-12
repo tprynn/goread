@@ -52,7 +52,7 @@ import (
 )
 
 func Step(c context.Context, message string, f func(c context.Context)) {
-	log.Infof(c, message);
+	log.Infof(c, "%s", message)
 	f(c);
 }
 
