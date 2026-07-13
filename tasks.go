@@ -20,7 +20,6 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
-	"encoding/base64"
 	"encoding/xml"
 	"fmt"
 	"io"
@@ -28,7 +27,6 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 
@@ -142,109 +140,6 @@ func ImportOpmlTask(c context.Context, w http.ResponseWriter, r *http.Request) {
 }
 
 const IMPORT_LIMIT = 10
-
-func SubscribeCallback(c context.Context, w http.ResponseWriter, r *http.Request) {
-	gn := goon.FromContext(c)
-	furl := r.FormValue("feed")
-	b, _ := base64.URLEncoding.DecodeString(furl)
-	f := Feed{Url: string(b)}
-	log.Infof(c, "url: %v", f.Url)
-	if err := gn.Get(&f); err != nil {
-		http.Error(w, "", http.StatusNotFound)
-		return
-	}
-	if r.Method == "GET" {
-		if f.NotViewed() || r.FormValue("hub.mode") != "subscribe" || r.FormValue("hub.topic") != f.Url {
-			http.Error(w, "", http.StatusNotFound)
-			return
-		}
-		w.Write([]byte(r.FormValue("hub.challenge")))
-		i, _ := strconv.Atoi(r.FormValue("hub.lease_seconds"))
-		f.Subscribed = time.Now().Add(time.Second * time.Duration(i))
-		gn.PutMulti([]interface{}{&f, &Log{
-			Parent: gn.Key(&f),
-			Id:     time.Now().UnixNano(),
-			Text:   "SubscribeCallback - subscribed - " + f.Subscribed.String(),
-		}})
-		log.Debugf(c, "subscribed: %v - %v", f.Url, f.Subscribed)
-		return
-	} else if !f.NotViewed() {
-		log.Infof(c, "push: %v", f.Url)
-		gn.Put(&Log{
-			Parent: gn.Key(&f),
-			Id:     time.Now().UnixNano(),
-			Text:   "SubscribeCallback - push update",
-		})
-		defer r.Body.Close()
-		b, _ := ioutil.ReadAll(r.Body)
-		nf, ss, err := ParseFeed(c, r.Header.Get("Content-Type"), f.Url, f.Url, b)
-		if err != nil {
-			log.Errorf(c, "parse error: %v", err)
-			return
-		}
-		if err := updateFeed(c, f.Url, nf, ss, false, true, false); err != nil {
-			log.Errorf(c, "push error: %v", err)
-		}
-	} else {
-		log.Infof(c, "not viewed")
-	}
-}
-
-// Task used to subscribe a feed to push.
-func SubscribeFeed(c context.Context, w http.ResponseWriter, r *http.Request) {
-	start := time.Now()
-	gn := goon.FromContext(c)
-	f := Feed{Url: r.FormValue("feed")}
-	fk := gn.Key(&f)
-	s := ""
-	defer func() {
-		gn.Put(&Log{
-			Parent: fk,
-			Id:     time.Now().UnixNano(),
-			Text:   "SubscribeFeed - start " + start.String() + " - f.sub " + f.Subscribed.String() + " - " + s,
-		})
-	}()
-	if err := gn.Get(&f); err != nil {
-		log.Errorf(c, "%v: %v", err, f.Url)
-		serveError(w, err)
-		s += "err"
-		return
-	} else if f.IsSubscribed() {
-		s += "is subscribed"
-		return
-	}
-	u := url.Values{}
-	u.Add("hub.callback", f.PubSubURL())
-	u.Add("hub.mode", "subscribe")
-	u.Add("hub.verify", "sync")
-	fu, _ := url.Parse(f.Url)
-	fu.Fragment = ""
-	u.Add("hub.topic", fu.String())
-	req, err := http.NewRequest("POST", f.Hub, strings.NewReader(u.Encode()))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	t, cancel := context.WithTimeout(c, time.Minute);
-	defer cancel()
-	cl := &http.Client{
-		Transport: &urlfetch.Transport{
-			Context:  t,
-		},
-	}
-	resp, err := cl.Do(req)
-	if err != nil {
-		log.Errorf(c, "req error: %v", err)
-	} else if resp.StatusCode != http.StatusNoContent {
-		f.Subscribed = time.Now().Add(time.Hour * 48)
-		gn.Put(&f)
-		if resp.StatusCode != http.StatusConflict {
-			log.Errorf(c, "resp: %v - %v", f.Url, resp.Status)
-			log.Errorf(c, "%s", resp.Body)
-		}
-		s += "resp err"
-	} else {
-		log.Infof(c, "subscribed: %v", f.Url)
-		s += "success"
-	}
-}
 
 func UpdateFeeds(c context.Context, w http.ResponseWriter, r *http.Request) {
 	q := datastore.NewQuery("F").KeysOnly().Filter("n <=", time.Now())
@@ -501,7 +396,6 @@ func UpdateFeed(c context.Context, w http.ResponseWriter, r *http.Request) {
 	} else {
 		feedError(err)
 	}
-	f.Subscribe(c)
 }
 
 func UpdateFeedLast(c context.Context, w http.ResponseWriter, r *http.Request) {

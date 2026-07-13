@@ -63,8 +63,7 @@ type Includes struct {
 	Underscore          string
 	User                *User
 	Messages            []string
-	SubURL string
-	IsDev  bool
+	IsDev bool
 }
 
 var (
@@ -76,7 +75,6 @@ var (
 	JqueryUI     string
 	Underscore   string
 	isDevServer  bool
-	subURL       string
 )
 
 func init() {
@@ -115,8 +113,7 @@ func includes(c context.Context, w http.ResponseWriter, r *http.Request) *Includ
 		Jquery:              Jquery,
 		JqueryUI:            JqueryUI,
 		Underscore:          Underscore,
-		SubURL: subURL,
-		IsDev:  isDevServer,
+		IsDev: isDevServer,
 	}
 
 	if cu := currentUser(c); cu != nil {
@@ -435,12 +432,6 @@ func parseAtom(c context.Context, body []byte, charsetReader func(string, io.Rea
 		if l, err := fb.Parse(f.Link); err == nil {
 			f.Link = l.String()
 		}
-		for _, l := range a.Link {
-			if l.Rel == "hub" {
-				f.Hub = l.Href
-				break
-			}
-		}
 	}
 
 	for _, i := range a.Entry {
@@ -497,7 +488,6 @@ func parseRSS(c context.Context, body []byte, charsetReader func(string, io.Read
 		log.Warningf(c, "no rss feed date: %v", f.Link)
 	}
 	f.Link = r.BaseLink()
-	f.Hub = r.Hub()
 
 	for _, i := range r.Items {
 		st := Story{
@@ -591,8 +581,6 @@ func atomTitle(t *atom.Text) string {
 func findBestAtomLink(c context.Context, links []atom.Link) string {
 	getScore := func(l atom.Link) int {
 		switch {
-		case l.Rel == "hub":
-			return 0
 		case l.Rel == "alternate" && l.Type == "text/html":
 			return 5
 		case l.Type == "text/html":

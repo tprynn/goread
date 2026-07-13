@@ -20,18 +20,14 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
-	"encoding/base64"
 	"fmt"
 	"io/ioutil"
-	"net/url"
 	"time"
 
 	"github.com/tprynn/goread/_third_party/github.com/mjibson/goon"
 
 	"google.golang.org/appengine"
 	"google.golang.org/appengine/datastore"
-	"google.golang.org/appengine/log"
-	"google.golang.org/appengine/taskqueue"
 )
 
 type User struct {
@@ -132,47 +128,11 @@ type Feed struct {
 	Checked    time.Time     `datastore:"c,noindex"`
 	NextUpdate time.Time     `datastore:"n"`
 	Link       string        `datastore:"l,noindex"`
-	Hub        string        `datastore:"h,noindex" json:"-"`
 	Errors     int           `datastore:"e,noindex"`
 	Image      string        `datastore:"i,noindex"`
 	ImageDate  time.Time     `datastore:"g,noindex"`
-	Subscribed time.Time     `datastore:"s,noindex" json:"-"`
 	Average    time.Duration `datastore:"a,noindex" json:"-"`
 	LastViewed time.Time     `datastore:"v" json:"-"`
-}
-
-func (f *Feed) Subscribe(c context.Context) {
-	if !f.IsSubscribed() {
-		gn := goon.FromContext(c)
-		gn.Put(&Log{
-			Parent: gn.Key(&f),
-			Id:     time.Now().UnixNano(),
-			Text:   fmt.Sprintf("Subscribe %v", f.Subscribed.String()),
-		})
-		t := taskqueue.NewPOSTTask(routeUrl("subscribe-feed"), url.Values{
-			"feed": {f.Url},
-		})
-		if _, err := taskqueue.Add(c, t, "update-manual"); err != nil {
-			log.Errorf(c, "taskqueue error: %v", err.Error())
-		} else {
-			log.Warningf(c, "subscribe feed: %v", f.Url)
-		}
-	}
-}
-
-func (f *Feed) IsSubscribed() bool {
-	return !ENABLE_PUBSUBHUBBUB || f.Hub == "" || time.Now().Before(f.Subscribed)
-}
-
-func (f *Feed) PubSubURL() string {
-	b := base64.URLEncoding.EncodeToString([]byte(f.Url))
-	ru, _ := router.Get("subscribe-callback").URL()
-	ru.Scheme = "http"
-	ru.Host = PUBSUBHUBBUB_HOST
-	ru.RawQuery = url.Values{
-		"feed": {b},
-	}.Encode()
-	return ru.String()
 }
 
 func (f *Feed) NotViewed() bool {

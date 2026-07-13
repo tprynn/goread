@@ -68,9 +68,7 @@ func RegisterHandlers(r *mux.Router) {
 	router.Handle("/login/google", wrap(LoginGoogle)).Name("login-google")
 	router.Handle("/login/redirect", wrap(LoginRedirect)).Name("login-redirect")
 	router.Handle("/logout", wrap(Logout)).Name("logout")
-	router.Handle("/push", wrap(SubscribeCallback)).Name("subscribe-callback")
 	router.Handle("/tasks/import-opml", wrap(ImportOpmlTask)).Name("import-opml-task")
-	router.Handle("/tasks/subscribe-feed", wrap(SubscribeFeed)).Name("subscribe-feed")
 	router.Handle("/tasks/update-feed-last", wrap(UpdateFeedLast)).Name("update-feed-last")
 	router.Handle("/tasks/update-feed-manual", wrap(UpdateFeed)).Name("update-feed-manual")
 	router.Handle("/tasks/update-feed", wrap(UpdateFeed)).Name("update-feed")
@@ -92,16 +90,6 @@ func RegisterHandlers(r *mux.Router) {
 	router.Handle("/user/save-options", authWrap(SaveOptions)).Name("save-options")
 	router.Handle("/user/set-star", authWrap(SetStar)).Name("set-star")
 	router.Handle("/user/upload-opml", authWrap(UploadOpml)).Name("upload-opml")
-
-	if len(PUBSUBHUBBUB_HOST) > 0 {
-		u := url.URL{
-			Scheme:   "http",
-			Host:     PUBSUBHUBBUB_HOST,
-			Path:     routeUrl("add-subscription"),
-			RawQuery: url.Values{"url": {"{url}"}}.Encode(),
-		}
-		subURL = u.String()
-	}
 
 }
 
