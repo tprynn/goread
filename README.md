@@ -11,15 +11,12 @@ A Google Reader clone built with Go on App Engine and AngularJS.
 | `main.go` | Route registration, middleware (`wrap`, `authWrap`), app entry point |
 | `user.go` | User-facing feed/subscription API (`/user/.*`) |
 | `tasks.go` | Background task handlers (`/tasks/.*`) — feed fetching, OPML import, PubSubHubbub |
-| `admin.go` | Admin API (`/admin/.*`) — feed inspection, user lookup, stats |
 | `session.go` | Session management and Google OAuth login flow |
 | `types.go` | Datastore entity types: `Feed`, `Story`, `UserData`, etc. |
 | `funcs.go` | Feed parsing and update logic |
-| `settings.go` | User settings/options |
-| `charge.go` | Payment/billing logic |
+| `settings.go` | App-wide constants and tuning parameters |
 | `autodiscover.go` | Feed URL autodiscovery |
-| `utils.go` | Shared utilities |
-| `dev.go` | Dev-server-only helpers |
+| `utils.go` | Shared utilities, template data (`Includes`) |
 
 ### Frontend (`static/`)
 
@@ -29,7 +26,6 @@ AngularJS SPA. Served as static files via App Engine's static file handler.
 
 - `/user/.*` — authenticated user API (session-gated via `authWrap`)
 - `/tasks/.*` — background tasks triggered by App Engine Task Queue (admin-gated in `app.yaml`)
-- `/admin/.*` — admin tools (admin-gated in `app.yaml`)
 - `/login/google`, `/login/redirect`, `/logout` — OAuth flow
 - `/push` — PubSubHubbub push callback
 
@@ -43,12 +39,13 @@ The app runs locally via `dev_appserver.py` from the Google Cloud SDK, which emu
 python /opt/homebrew/share/google-cloud-sdk/bin/dev_appserver.py .
 ```
 
-Authentication uses the App Engine Users API emulation — dev_appserver shows a fake login form where you enter any email and optionally mark yourself as admin. The `/login/google` OAuth flow does not work locally (requires registered OAuth redirect URIs), but it's not needed since the Users API path is the primary auth mechanism.
+Agents - test with curl:
 
-**What doesn't work locally:**
-- Google OAuth redirect flow (`/login/google`)
-- Stripe payments (`charge.go`) — needs real API keys
-- PubSubHubbub — external push service can't reach localhost
+```
+curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/
+```
+
+Authentication uses the App Engine Users API emulation — dev_appserver shows a fake login form where you enter any email and optionally mark yourself as admin. The `/login/google` OAuth flow does not work locally (requires registered OAuth redirect URIs), but it's not needed since the Users API path is the primary auth mechanism.
 
 ## App Engine Bundled Services Dependency
 
@@ -70,3 +67,9 @@ The `login: admin` directive in `app.yaml` (on `/tasks/.*` and `/admin/.*`) is a
 - [Access control (`login: admin`)](https://docs.cloud.google.com/appengine/docs/standard/go/services/access?authuser=0)
 
 A migration off bundled services would require replacing all of the above, plus the `login: admin` handler directive (Cloud IAP is the standard replacement).
+
+## Vendored Dependencies
+
+`_third_party/github.com/mjibson/goon` — Datastore ORM. Vendored directly because the original repo (`mjibson/goon`) has moved to a different owner. Imported as `github.com/tprynn/goread/_third_party/github.com/mjibson/goon`. Source is from `v1.1.0`.
+
+All other `_third_party/` packages are similarly vendored in place.
