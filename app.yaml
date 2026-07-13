@@ -5,6 +5,7 @@ app_engine_apis: true
 automatic_scaling:
   min_idle_instances: 1
   max_idle_instances: 1
+  max_instances: 2
   min_pending_latency: 500ms
   max_pending_latency: 5s
   max_concurrent_requests: 100
