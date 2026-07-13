@@ -34,7 +34,7 @@ import (
 
 	"github.com/tprynn/goread/_third_party/code.google.com/p/go-charset/charset"
 	
-	"github.com/mjibson/goon"
+	"github.com/tprynn/goread/_third_party/github.com/mjibson/goon"
 
 	"google.golang.org/appengine"
 	"google.golang.org/appengine/blobstore"

@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/mjibson/goon"
+	"github.com/tprynn/goread/_third_party/github.com/mjibson/goon"
 	"google.golang.org/appengine/user"
 )
 

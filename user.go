@@ -37,7 +37,7 @@ import (
 	"github.com/tprynn/goread/_third_party/code.google.com/p/go-charset/charset"
 	_ "github.com/tprynn/goread/_third_party/code.google.com/p/go-charset/data"
 	
-	"github.com/mjibson/goon"
+	"github.com/tprynn/goread/_third_party/github.com/mjibson/goon"
 	"github.com/tprynn/goread/sanitizer"
 
 	"google.golang.org/appengine"

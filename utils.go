@@ -32,7 +32,7 @@ import (
 	"unicode/utf8"
 
 	
-	"github.com/mjibson/goon"
+	"github.com/tprynn/goread/_third_party/github.com/mjibson/goon"
 	"github.com/tprynn/goread/_third_party/golang.org/x/net/html/charset"
 	"github.com/tprynn/goread/_third_party/golang.org/x/text/encoding"
 	"github.com/tprynn/goread/_third_party/golang.org/x/text/encoding/charmap"

@@ -30,7 +30,7 @@ import (
 	// "github.com/tprynn/goread/_third_party/github.com/MiniProfiler/go/miniprofiler"
 	
 	"github.com/tprynn/goread/_third_party/github.com/gorilla/mux"
-	"github.com/mjibson/goon"
+	"github.com/tprynn/goread/_third_party/github.com/mjibson/goon"
 
 	"google.golang.org/appengine"
 	"google.golang.org/appengine/datastore"
